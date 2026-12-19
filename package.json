@@ -1,0 +1,43 @@
+{
+    "name": "vd-learning",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "Vending Direct Learning: role-based staff training (Vue 3 + TypeScript + DevExtreme + Supabase + Netlify Functions)",
+    "scripts": {
+        "dev": "vite",
+        "dev:netlify": "netlify dev",
+        "build": "npm run type-check && vite build",
+        "build-only": "vite build",
+        "preview": "vite preview",
+        "type-check": "vue-tsc --build",
+        "db:types": "supabase gen types typescript --remote > src/types/database.ts",
+        "db:push": "supabase db push --remote"
+    },
+    "dependencies": {
+        "@mux/mux-player": "^3.5.0",
+        "@mux/upchunk": "^3.5.0",
+        "@supabase/supabase-js": "^2.120.0",
+        "bootstrap": "^5.3.9",
+        "bootstrap-icons": "^1.13.2",
+        "devextreme": "~26.1.7",
+        "devextreme-vue": "~26.1.7",
+        "dompurify": "^3.2.0",
+        "luxon": "^3.7.2",
+        "pinia": "^4.1.0",
+        "vue": "^3.5.47",
+        "vue-router": "^5.6.1"
+    },
+    "devDependencies": {
+        "@types/bootstrap": "^5.2.11",
+        "@types/luxon": "^3.7.6",
+        "@types/node": "^26.6.11",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "netlify-cli": "^27.23.1",
+        "sass": "^1.77.6",
+        "supabase": "^3.5.0",
+        "typescript": "^6.0.3",
+        "vite": "^8.4.2",
+        "vue-tsc": "^3.4.1"
+    }
+}

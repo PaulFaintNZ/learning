@@ -1,0 +1,302 @@
+// Same look as Reports and the rest of the business's apps.
+$primary: #04a2c5;
+$secondary: #595959;
+$danger: #EC0B43;
+$success: #63A46C;
+$warning: Orange;
+$min-contrast-ratio: 3;
+
+$nav-link-color:                    $secondary;
+$nav-tabs-link-active-color:        $primary;
+$nav-underline-link-active-color:   $primary;
+$nav-underline-border-width:        4px;
+
+@import "~bootstrap/scss/bootstrap";
+
+// Reserve the vertical scrollbar gutter so the layout doesn't shift sideways
+// when the scrollbar briefly disappears (e.g. the keyed RouterView remount on
+// operator switch empties the page for a few frames).
+html {
+  scrollbar-gutter: stable;
+}
+
+.tagbox {
+  min-width: 180px;
+}
+
+.pac-container {
+  z-index: 2000;
+}
+
+.dx-form-group-caption{
+  font-size: 16px; 
+  font-weight: 400;   
+  color: $primary;
+}
+
+/* The confirm / alert dialogs size to their message, so a short message makes
+   them narrower than their two 100px buttons and the buttons spill out of the
+   left edge. Keep them wide enough to hold the buttons. */
+.dx-dialog-wrapper .dx-overlay-content.dx-popup-normal {
+  min-width: 280px;
+}
+
+/* Centre the buttons: the theme adds trailing padding to the first button
+   only, which pushes the pair off-centre. Use an even gap instead. */
+.dx-dialog-wrapper .dx-dialog-buttons.dx-toolbar .dx-toolbar-item {
+  padding: 0;
+}
+
+.dx-dialog-wrapper .dx-dialog-buttons.dx-toolbar {
+  padding: 0 20px 20px;
+}
+
+.dx-dialog-wrapper .dx-dialog-buttons.dx-toolbar .dx-toolbar-center {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* The DevExtreme generic theme pads editor text 7px top / 8px bottom, which
+   leaves input and placeholder text sitting slightly above centre. Even the
+   padding out so text is vertically centred in single-line editors.
+   (Textareas and the chat input are excluded - they are multi-line.) */
+.dx-texteditor:not(.dx-textarea) .dx-texteditor-input,
+.dx-texteditor:not(.dx-textarea) .dx-placeholder::before {
+  padding-top: 7.5px;
+  padding-bottom: 7.5px;
+}
+
+.propercase {
+  text-transform: lowercase;
+}
+
+.propercase::first-letter {
+  text-transform: capitalize;
+}
+
+.dx-tag-content {
+  font-size: 14px;
+  color: gray;
+  border-radius: 4px; 
+}
+
+
+.role-tag .dx-tag-content {
+  font-size: 14px;
+  font-weight: 300;
+  color: white;
+  background-color: $warning;
+  border-radius: 4px; 
+  opacity: .9   ;
+}
+
+.dx-tag-remove-button{
+  color: gray;
+  border-radius: 4px; 
+}
+
+.role-tag .dx-tag-remove-button{
+  color: white;
+  border-radius: 4px; 
+  background-color: $warning;
+}
+
+.role-tag .dx-tag-remove-button::before, .role-tag .dx-tag-remove-button::after {
+  background-color: white;
+}
+
+/* Custom hover effect */
+.btn-hover-dark:hover {
+  background-color: #E4E4E4 !important; /* Changes background to black */
+}
+
+.custom-nav .nav-item .nav-link.active {
+  border-left: 4px solid $primary;
+  /* Blue line for active state */
+  background-color: #e9ecef;
+  /* Light background for active state */
+  margin-left: -4px;
+  /* Negate the border width to remove space */
+  font-weight: 600;
+  color: $primary;
+}
+
+/* Optional: Adjust padding if needed to align text after removing space */
+.custom-nav .nav-item .nav-link {
+  padding-left: calc(1rem - 4px);
+  /* Adjust based on your design */
+  color: $primary;
+}
+
+.hover-text {
+  cursor: default; /* Default cursor when not hovered */
+  text-decoration: none; /* No underline by default */
+  color: $primary;
+  font-weight: 600;
+}
+
+.hover-text:hover {
+  cursor: pointer; /* Changes the cursor to a pointer on hover */
+  text-decoration: underline; /* Underlines the text on hover */
+  color: $primary;
+  font-weight: 600;
+}
+
+.hover-text-secondary {
+  cursor: default; /* Default cursor when not hovered */
+  text-decoration: none; /* No underline by default */
+  color: $primary;
+  font-weight: 400;
+}
+
+.hover-text-secondary:hover {
+  cursor: pointer; /* Changes the cursor to a pointer on hover */
+  text-decoration: underline; /* Underlines the text on hover */
+  color: $primary;
+  font-weight: 600;
+}
+
+.fs-7 {
+  font-size: 0.8rem;
+}
+
+.sm-image {
+    width: 100px;
+    height: 100px;
+    border: 1px solid lightgrey; /* Light grey border */
+    border-radius: 6px;
+    display: flex;               /* Ensures the content is centered */
+    align-items: center;         /* Center content vertically */
+    justify-content: center;     /* Center content horizontally */
+    padding: 2px;                /* Padding around the image */
+    box-sizing: border-box; 
+    margin-left: 0.25rem; 
+    margin-right: 0.25rem   /* Includes padding and border in the width and height */
+}
+
+.sm-image img {
+    height: 90%;               /* Fixed height for the image */
+    width: auto;                 /* Width scales automatically */
+    max-width: 100%;             /* Ensures the image does not exceed the container's width */
+}
+
+.badge-position {
+  position: relative;
+  top: -.80rem;
+  right: .55rem;
+}
+
+.small-badge {
+  --bs-badge-padding-x: 0.35em;  /* Reduced padding on the x-axis */
+  --bs-badge-padding-y: 0.2em;   /* Reduced padding on the y-axis */
+  --bs-badge-font-size: 0.55em;   /* Reduced font size */
+  --bs-badge-font-weight: 600;
+  --bs-badge-color: #fff;
+  --bs-badge-border-radius: 10px; /* You can adjust this value for different border radius */
+  display: inline-block;
+  padding: var(--bs-badge-padding-y) var(--bs-badge-padding-x);
+  font-size: var(--bs-badge-font-size);
+  font-style: normal;
+  font-weight: var(--bs-badge-font-weight);
+  line-height: 1;
+  color: var(--bs-badge-color);
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: var(--bs-badge-border-radius);
+  background-color: $primary;
+}
+
+.dx-datagrid-nodata {
+  font-size: 14px;
+  color: #757575;
+  font-weight: 400;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            appearance: none;
+            margin: 0;
+        }
+
+.input-currency {
+  border: 1px solid lightgrey;
+  border-radius: 4px;
+  padding: 5px;
+  padding-right: 8px !Important;
+  outline: none;
+  text-align: right;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' fill='gray'><text x='0' y='12' font-size='12'>$</text></svg>");
+  background-repeat: no-repeat;
+  background-position: 8px center;
+}
+
+.input-currency:focus, .input-percentage:focus {
+  border-color: lightblue;
+}
+
+.input-percentage {
+  border: 1px solid lightgrey;
+  border-radius: 4px;
+  padding: 5px;
+  padding-right: 24px;
+  text-align: right;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12'><text x='0' y='12' font-size='14' fill='gray'>%</text></svg>");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  outline: none;
+}
+
+// Prevent scrolling when loading occurred
+.page-layout__body--prevent-scroll {
+  overflow: hidden;
+}
+
+img {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* Report fullscreen overlay (driven by useReportFullScreen composable) */
+.fs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+}
+
+.fs-header {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: .5rem .75rem;
+  z-index: 1;
+}
+
+.fs-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: .5rem;
+}
+
+.fs-overlay .dx-datagrid,
+.fs-overlay .dx-datagrid .dx-gridbase-container {
+  height: 100%;
+}
+
+/* Force white text on hover for outline-success buttons (Export to Excel / Xero / etc.).
+   The custom $min-contrast-ratio: 3 in this file makes Bootstrap pick black on hover for
+   the medium-green $success colour, which reads poorly on the filled background. */
+.btn-outline-success:hover,
+.btn-outline-success:focus,
+.btn-outline-success:active,
+.btn-outline-success.active,
+.btn-outline-success:not(:disabled):not(.disabled):active {
+  color: #fff !important;
+}

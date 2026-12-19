@@ -1,0 +1,29 @@
+# Netlify configuration: static SPA + server functions (same layout as Reports).
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+  environment = { NODE_VERSION = "22" }
+
+[functions]
+  node_bundler = "esbuild"
+
+# Local dev: Learning gets its own ports so it doesn't collide with Reports
+# (8091 / 8999) or other Netlify apps on this machine.
+[dev]
+  command = "npm run dev"
+  targetPort = 8093
+  port = 8998
+  framework = "#custom"
+
+# /api/* maps to the matching function (e.g. /api/invite-user -> functions/invite-user)
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+# SPA fallback
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

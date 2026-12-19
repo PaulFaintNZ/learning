@@ -1,0 +1,20 @@
+node_modules
+dist
+.netlify
+*.local
+
+# Env files (keep .env.example committed)
+.env
+.env.*
+!.env.example
+
+# Supabase CLI local state
+supabase/.branches
+supabase/.temp
+
+.DS_Store
+
+# Training video recordings, cached narration and Playwright output
+output
+.audio-cache
+test-results

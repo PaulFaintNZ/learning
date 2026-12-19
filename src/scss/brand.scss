@@ -1,0 +1,66 @@
+// Styles for the parts that are specific to Learning (module cards, progress
+// rings, lesson steps, SOP text). Colours and fonts come from Bootstrap and the
+// DevExtreme theme so the app looks like Reports and the rest of the business's apps.
+
+.module-card {
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    cursor: pointer;
+}
+
+.module-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+}
+
+// A progress ring: set --value to 0..100.
+.progress-ring {
+    --value: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: conic-gradient(var(--bs-primary) calc(var(--value) * 1%), #e8eaeb 0);
+    font-weight: 700;
+    font-size: 0.8rem;
+}
+
+.progress-ring.done {
+    background: conic-gradient(var(--bs-success) 100%, #e8eaeb 0);
+}
+
+.progress-ring > span {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #fff;
+    display: grid;
+    place-items: center;
+}
+
+.lesson-step {
+    border-radius: 0.75rem;
+    cursor: pointer;
+}
+
+.lesson-step.active {
+    background-color: rgba(var(--bs-primary-rgb), 0.1);
+    color: var(--bs-primary);
+    font-weight: 600;
+}
+
+// SOP text as written in the editor.
+.sop-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+}
+
+.sop-body ol,
+.sop-body ul {
+    padding-left: 1.4rem;
+}
+
+.sop-body li {
+    margin-bottom: 0.35rem;
+}
