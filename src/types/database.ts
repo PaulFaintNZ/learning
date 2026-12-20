@@ -239,6 +239,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"module_related": {
+                  Row: {
+                    "module_id": string,"position": number,"related_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "module_id": string,"position"?: number,"related_id": string
+                  }
+                  Update: {
+                    "module_id"?: string,"position"?: number,"related_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "module_related_module_id_fkey"
+      columns: ["module_id"]
+isOneToOne: false
+      referencedRelation: "modules"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "module_related_related_id_fkey"
+      columns: ["related_id"]
+isOneToOne: false
+      referencedRelation: "modules"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"module_versions": {
                   Row: {
                     "change_kind": Database["public"]['Enums']["change_kind"],"id": string,"module_id": string,"notes": string,"published_at": string,"published_by": string | null,"version": number

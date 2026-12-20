@@ -42,6 +42,7 @@
                 <span v-if="busy" class="spinner-border spinner-border-sm me-2"></span>
                 {{ status === 'competent' || status === 'quiz_passed' ? 'Take the quiz again' : 'Start the quiz' }}
             </button>
+            <NextModules v-if="status === 'competent' || status === 'quiz_passed'" :module-id="moduleId" />
         </template>
 
         <!-- A module with nothing to ask -->
@@ -88,7 +89,8 @@
                     <div class="small text-secondary">{{ item.explanation || 'That one was not right.' }}</div>
                 </div>
             </template>
-            <div class="d-flex gap-2 border-top pt-3">
+            <NextModules v-if="result.passed" :module-id="moduleId" />
+            <div class="d-flex gap-2 border-top pt-3 mt-3">
                 <button v-if="!result.passed" class="btn btn-primary" :disabled="busy" @click="onStart">Try again</button>
                 <RouterLink class="btn" :class="result.passed ? 'btn-success' : 'btn-outline-secondary'" :to="{ name: 'home' }">Back to my training</RouterLink>
             </div>
@@ -104,6 +106,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { DateTime } from 'luxon';
 import { RouterLink } from 'vue-router';
+import NextModules from '@/components/content/NextModules.vue';
 import { notifyTop } from '@/composables/notifyTop';
 import { callApi } from '@/lib/api';
 import { supabase } from '@/lib/supabase';

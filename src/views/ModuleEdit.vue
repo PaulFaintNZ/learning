@@ -77,6 +77,15 @@
                             <div class="form-text">Trainers can sign off anyone, in any branch, but not other trainers. Managers sign off their own people.</div>
                         </div>
                         <div class="col-12">
+                            <label class="form-label small mb-1">Related modules</label>
+                            <DxTagBox :items="otherModules" value-expr="id" display-expr="title" v-model:value="relatedIds" :search-enabled="true"
+                                :show-selection-controls="true" styling-mode="outlined" placeholder="None" />
+                            <div class="form-text">
+                                Shown to a learner when they finish this module, in this order. They are suggestions: nothing is assigned or locked.
+                                The next module on their job role's path is shown as well.
+                            </div>
+                        </div>
+                        <div class="col-12">
                             <DxCheckBox v-model:value="form.required_before_unsupervised" text="Required before working unsupervised" />
                         </div>
                     </div>
@@ -172,6 +181,7 @@ import { DxNumberBox } from 'devextreme-vue/number-box';
 import { DxPopup } from 'devextreme-vue/popup';
 import { DxRadioGroup } from 'devextreme-vue/radio-group';
 import { DxSelectBox } from 'devextreme-vue/select-box';
+import { DxTagBox } from 'devextreme-vue/tag-box';
 import { DxTextArea } from 'devextreme-vue/text-area';
 import { DxTextBox } from 'devextreme-vue/text-box';
 import AppShell from '@/components/common/AppShell.vue';
@@ -200,6 +210,8 @@ const lessons = ref<Lesson[]>([]);
 const pictureCounts = ref<Record<string, number>>({});
 const people = ref<{ id: string; name: string }[]>([]);
 const quizCount = ref(0);
+const otherModules = ref<{ id: string; title: string }[]>([]);
+const relatedIds = ref<string[]>([]);
 
 const form = reactive({
     title: '',
@@ -242,9 +254,11 @@ const loadLessons = async () => {
 const onGetData = async () => {
     loading.value = true;
     error.value = null;
-    const [mod, staff] = await Promise.all([
+    const [mod, staff, others, related] = await Promise.all([
         supabase.from('modules').select('*').eq('id', props.id).maybeSingle(),
         supabase.from('profiles').select('id, full_name, email').eq('active', true).order('full_name'),
+        supabase.from('modules').select('id, title, status').neq('id', props.id).neq('status', 'retired').order('title'),
+        supabase.from('module_related').select('related_id').eq('module_id', props.id).order('position'),
     ]);
     await loadLessons();
     loading.value = false;
@@ -256,6 +270,8 @@ const onGetData = async () => {
     }
     module.value = mod.data;
     people.value = (staff.data ?? []).map((p) => ({ id: p.id, name: p.full_name || p.email }));
+    otherModules.value = (others.data ?? []).map((m) => ({ id: m.id, title: m.status === 'published' ? m.title : `${m.title} (${m.status})` }));
+    relatedIds.value = (related.data ?? []).map((r) => r.related_id);
     Object.assign(form, {
         title: mod.data.title,
         summary: mod.data.summary,
@@ -288,7 +304,23 @@ const onSave = async () => {
         return;
     }
     module.value = data;
+    const relatedFailed = await saveRelated();
+    if (relatedFailed) {
+        notifyTop(`The module was saved, but its related modules were not: ${relatedFailed}`, 'error');
+        return;
+    }
     notifyTop('Module saved', 'success');
+};
+
+/** Replaces the module's related modules with the ones chosen, in order. */
+const saveRelated = async (): Promise<string | null> => {
+    const removed = await supabase.from('module_related').delete().eq('module_id', props.id);
+    if (removed.error) return removed.error.message;
+    if (!relatedIds.value.length) return null;
+    const { error: failed } = await supabase
+        .from('module_related')
+        .insert(relatedIds.value.map((related_id, index) => ({ module_id: props.id, related_id, position: index + 1 })));
+    return failed?.message ?? null;
 };
 
 // --- Lessons ----------------------------------------------------------------

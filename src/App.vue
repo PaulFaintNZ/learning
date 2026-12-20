@@ -1,5 +1,8 @@
 <template>
-    <RouterView />
+    <RouterView v-slot="{ Component, route }">
+        <!-- A page is rebuilt when the address changes (another module's id), but not for a #tab change. -->
+        <component :is="Component" :key="route.path" />
+    </RouterView>
 </template>
 
 <script setup lang="ts">
