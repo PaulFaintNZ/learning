@@ -26,6 +26,7 @@ Write questions that check a person understood what to do and why, in the order 
 - Plain New Zealand English, short sentences, for people who may not read easily. No trick questions.
 - Each question has 3 or 4 options. Usually exactly one is correct. Mark more than one correct only when the lessons really give several right answers and the question says to choose all that apply.
 - Wrong options must be plausible but clearly wrong according to the lessons.
+- Where a lesson gives a numbered procedure or a clearly stated sequence of steps, include one "order" question about it: kind "order", options are the 3 to 8 steps that belong with is_correct true, listed in the correct order, plus up to 2 plausible steps that do not belong with is_correct false (listed last). The learner must pick exactly the right steps in exactly the right order, so only use it when the order really matters and the lessons state it. Never write more than one order question for every three questions.
 - "explanation" is one or two sentences saying why the right answer is right, shown to a learner who got it wrong.
 - Do not repeat a question that is already in the quiz.
 - Reply only by calling write_questions.`
@@ -41,6 +42,7 @@ const TOOL = {
         items: {
           type: 'object',
           properties: {
+            kind: { type: 'string', enum: ['choice', 'order'], description: '"choice" to pick the right option(s); "order" to put steps in order.' },
             prompt: { type: 'string', description: 'The question.' },
             options: {
               type: 'array',
@@ -61,6 +63,7 @@ const TOOL = {
 }
 
 interface Draft {
+  kind?: string
   prompt: string
   explanation: string
   options: { label: string; is_correct: boolean }[]
@@ -222,12 +225,18 @@ export const handler: NetlifyHandler = async (event) => {
   }
 
   const usable = drafts
-    .map((d) => ({
-      prompt: String(d.prompt ?? '').trim(),
-      explanation: String(d.explanation ?? '').trim(),
-      options: dedupe((Array.isArray(d.options) ? d.options : []).map((o) => ({ label: String(o.label ?? '').trim(), is_correct: o.is_correct === true })).filter((o) => o.label)).slice(0, 8),
-    }))
-    .filter((d) => d.prompt && d.options.length >= 2 && d.options.some((o) => o.is_correct))
+    .map((d) => {
+      const kind = d.kind === 'order' ? 'order' : 'choice'
+      const options = dedupe((Array.isArray(d.options) ? d.options : []).map((o) => ({ label: String(o.label ?? '').trim(), is_correct: o.is_correct === true })).filter((o) => o.label))
+      return {
+        kind,
+        prompt: String(d.prompt ?? '').trim(),
+        explanation: String(d.explanation ?? '').trim(),
+        // An order question's correct options are its steps in order, so they go first; the rest are decoys.
+        options: kind === 'order' ? [...options.filter((o) => o.is_correct), ...options.filter((o) => !o.is_correct)].slice(0, 12) : options.slice(0, 8),
+      }
+    })
+    .filter((d) => d.prompt && d.options.length >= 2 && (d.kind === 'order' ? d.options.filter((o) => o.is_correct).length >= 2 : d.options.some((o) => o.is_correct)))
     .slice(0, count)
   if (!usable.length) return json(502, { error: 'The AI did not give any usable questions. Try again.' })
 
@@ -237,7 +246,7 @@ export const handler: NetlifyHandler = async (event) => {
     position += 1
     const { data: question, error } = await supabase
       .from('questions')
-      .insert({ module_id: moduleId, prompt: draft.prompt, explanation: draft.explanation, position, active: false })
+      .insert({ module_id: moduleId, prompt: draft.prompt, explanation: draft.explanation, position, active: false, kind: draft.kind })
       .select('id')
       .single()
     if (error || !question) return json(500, { error: 'A question could not be saved.', detail: error?.message, added })

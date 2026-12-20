@@ -437,14 +437,14 @@ isOneToOne: false
                   ]
                 },"questions": {
                   Row: {
-                    "active": boolean,"created_at": string,"explanation": string,"id": string,"module_id": string,"position": number,"prompt": string
+                    "active": boolean,"created_at": string,"explanation": string,"id": string,"kind": string,"module_id": string,"position": number,"prompt": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"explanation"?: string,"id"?: string,"module_id": string,"position"?: number,"prompt": string
+                    "active"?: boolean,"created_at"?: string,"explanation"?: string,"id"?: string,"kind"?: string,"module_id": string,"position"?: number,"prompt": string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"explanation"?: string,"id"?: string,"module_id"?: string,"position"?: number,"prompt"?: string
+                    "active"?: boolean,"created_at"?: string,"explanation"?: string,"id"?: string,"kind"?: string,"module_id"?: string,"position"?: number,"prompt"?: string
                   }
                   Relationships: [
                     {

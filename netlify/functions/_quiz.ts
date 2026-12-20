@@ -65,6 +65,16 @@ export function shuffle<T>(items: T[]): T[] {
 
 export const sameSet = (a: string[], b: string[]): boolean => a.length === b.length && a.every((x) => b.includes(x))
 
+/** The same items in the same order. */
+export const sameSequence = (a: string[], b: string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i])
+
+/**
+ * Whether a question can be answered at all: a choice needs two options and one right; an order question needs two steps
+ * (the correct options) to put in order, or there is nothing to order.
+ */
+export const isAnswerable = (kind: string, optionCount: number, correctCount: number): boolean =>
+  kind === 'order' ? correctCount >= 2 && optionCount >= correctCount : optionCount >= 2 && correctCount >= 1
+
 /** A number from app_settings, or the fallback when it is missing or not a number. */
 export async function numberSetting(supabase: Client, name: string, fallback: number): Promise<number> {
   const { data } = await supabase.from('app_settings').select('value').eq('key', name).maybeSingle()

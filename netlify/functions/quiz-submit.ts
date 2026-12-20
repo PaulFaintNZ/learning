@@ -6,7 +6,8 @@
 //
 // Rows that prove competency (quiz_attempts, competencies) are written only here, with the
 // service key. The pass mark is the module's own; being right means choosing exactly the
-// correct options. The explanation is returned only for questions that were got wrong.
+// correct options, or for an "order" question picking exactly the right steps in exactly
+// the right order. The explanation is returned only for questions that were got wrong.
 
 import { asUuid, readBody, requireUser, serviceClient } from './_auth'
 import { brandedHtml, graphConfigured, sendMail } from './_mail'
@@ -17,6 +18,7 @@ import {
   numberSetting,
   readQuizToken,
   recordQuizPassed,
+  sameSequence,
   sameSet,
 } from './_quiz'
 import { json, type NetlifyHandler } from './_types'
@@ -56,9 +58,9 @@ export const handler: NetlifyHandler = async (event) => {
   if (!token || token.u !== who.id || token.m !== moduleId) return json(400, { error: 'This quiz has expired. Start it again.' })
   if (token.v !== module.version) return json(409, { error: 'This module was updated while you were answering. Start the quiz again.' })
 
-  const { data: questions } = await supabase.from('questions').select('id, explanation').in('id', token.q)
+  const { data: questions } = await supabase.from('questions').select('id, explanation, kind').in('id', token.q)
   const { data: options } = token.q.length
-    ? await supabase.from('question_options').select('id, question_id, is_correct').in('question_id', token.q)
+    ? await supabase.from('question_options').select('id, question_id, is_correct, position').in('question_id', token.q)
     : { data: [] }
   const asked = questions ?? []
   if (!asked.length) return json(400, { error: 'This quiz has expired. Start it again.' })
@@ -67,8 +69,12 @@ export const handler: NetlifyHandler = async (event) => {
   const results = asked.map((q) => {
     const mine = (options ?? []).filter((o) => o.question_id === q.id)
     const picked = Array.isArray(given[q.id]) ? (given[q.id] as unknown[]).filter((v): v is string => typeof v === 'string' && mine.some((o) => o.id === v)) : []
-    const right = mine.filter((o) => o.is_correct).map((o) => o.id)
-    const correct = right.length > 0 && sameSet([...new Set(picked)], right)
+    const right = mine.filter((o) => o.is_correct)
+    const correct =
+      q.kind === 'order'
+        // The steps that belong, in their correct order, and nothing else.
+        ? right.length > 1 && sameSequence(picked, right.sort((a, b) => a.position - b.position).map((o) => o.id))
+        : right.length > 0 && sameSet([...new Set(picked)], right.map((o) => o.id))
     return { id: q.id, picked, correct, explanation: correct ? '' : q.explanation }
   })
   const right = results.filter((r) => r.correct).length
