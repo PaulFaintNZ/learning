@@ -184,7 +184,13 @@ export const handler: NetlifyHandler = async (event) => {
     return json(409, { error: `Mux is writing out what is said in "${waiting.join('", "')}". Try again in a few minutes.` })
   }
   if (!material) {
-    return json(422, { error: skipped.length ? 'The video lessons are linked from elsewhere or still being prepared, so there is nothing for the AI to read yet.' : 'Add a video, pictures or an SOP to this module first.' })
+    const linked = (lessons ?? []).filter((l) => l.kind === 'video' && l.video_source === 'link').length
+    const preparing = skipped.length - linked
+    const reasons = [
+      linked ? `${linked === 1 ? 'The video is a link' : 'The videos are links'} (YouTube or similar), and the AI cannot watch linked videos. Upload the file to Mux instead, or add an SOP or picture lesson.` : '',
+      preparing > 0 ? 'An uploaded video is still being prepared. Try again in a minute.' : '',
+    ].filter(Boolean)
+    return json(422, { error: reasons.join(' ') || 'Add a video, pictures or an SOP to this module first.' })
   }
 
   const known = (existing ?? []).map((q) => `- ${q.prompt}`).join('\n')

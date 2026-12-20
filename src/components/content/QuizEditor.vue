@@ -42,6 +42,7 @@
             <p class="small">
                 The AI reads this module's videos (what is said, and stills of what is on screen), procedures and picture captions, and drafts questions from them.
                 The first time for a video, Mux has to write out what is said; if that is still going you will be asked to try again in a few minutes.
+                Videos that are only linked (such as YouTube) cannot be read.
             </p>
             <p class="small text-secondary">
                 The questions are added switched off. Read each one, fix it if needed, then tick "In quiz".
