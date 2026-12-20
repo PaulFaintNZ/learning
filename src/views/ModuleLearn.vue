@@ -32,7 +32,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="lesson-step d-flex align-items-center gap-2 px-2 py-2" :class="{ active: showQuiz, 'opacity-50': !allDone }"
+                            <div class="lesson-step d-flex align-items-center gap-2 px-2 py-2" :class="{ active: showQuiz, 'opacity-50': !allDone && !isPreview }"
                                 @click="openQuiz">
                                 <i class="bi fs-5" :class="quizIcon"></i>
                                 <div style="min-width: 0;">
@@ -127,14 +127,17 @@ const allDone = computed(() => lessons.value.length > 0 && doneCount.value === l
 const isDone = (lessonId: string) => done.value.has(lessonId);
 const picturesFor = (lessonId: string) => pictures.value.filter((p) => p.lesson_id === lessonId);
 
+const isPreview = computed(() => !!module.value && module.value.status !== 'published');
+
 const quizIcon = computed(() => {
     if (competency.value?.status === 'competent') return 'bi-patch-check-fill text-success';
     if (competency.value?.status === 'quiz_passed') return 'bi-hourglass-split text-primary';
-    return allDone.value ? 'bi-patch-question text-primary' : 'bi-lock text-secondary';
+    return allDone.value || isPreview.value ? 'bi-patch-question text-primary' : 'bi-lock text-secondary';
 });
 const quizHint = computed(() => {
     if (competency.value?.status === 'competent') return 'Signed off';
     if (competency.value?.status === 'quiz_passed') return 'Waiting for your manager';
+    if (isPreview.value) return 'See the questions';
     return allDone.value ? 'Ready when you are' : 'After the lessons';
 });
 
@@ -171,7 +174,7 @@ const loadCompetency = async () => {
 };
 
 const openQuiz = () => {
-    if (!allDone.value) {
+    if (!allDone.value && !isPreview.value) {
         notifyTop('Finish all the lessons to unlock the quiz.', 'info');
         return;
     }
@@ -215,6 +218,8 @@ const onDone = async () => {
     if (!lesson || !module.value) return;
     if (module.value.status !== 'published') {
         notifyTop('This is a preview, so nothing is recorded.', 'info');
+        if (currentIndex.value < lessons.value.length - 1) open(currentIndex.value + 1);
+        else openQuiz();
         return;
     }
     saving.value = true;

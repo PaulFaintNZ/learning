@@ -13,7 +13,24 @@
             <div>You have passed the quiz. {{ who }} still needs to watch you do this and sign you off.</div>
         </div>
 
-        <div v-if="preview" class="text-secondary">The quiz is not available while a module is a draft.</div>
+        <template v-if="preview">
+            <p class="small text-secondary">
+                Preview: the questions with the right answers marked. Learners get them in a random order and never see which is right.
+                Nothing is recorded. Questions not ticked "In quiz" are left out.
+            </p>
+            <div v-if="!bank.length" class="text-secondary">No questions yet. Add them on the module's Quiz tab.</div>
+            <div v-for="(question, index) in bank" :key="question.id" class="mb-4">
+                <div class="fw-semibold mb-1">
+                    {{ index + 1 }}. {{ question.prompt }}
+                    <span v-if="!question.active" class="badge text-secondary bg-warning-subtle ms-1">Not in quiz</span>
+                </div>
+                <div v-for="option in question.options" :key="option.id" class="d-flex align-items-start gap-2">
+                    <i class="bi mt-1" :class="option.is_correct ? 'bi-check-circle-fill text-success' : 'bi-circle text-secondary'"></i>
+                    <span>{{ option.label }}</span>
+                </div>
+                <div v-if="question.explanation" class="small text-secondary mt-1">{{ question.explanation }}</div>
+            </div>
+        </template>
         <div v-else-if="!allDone" class="text-secondary">Finish all the lessons to unlock the quiz.</div>
 
         <!-- Before starting -->
@@ -84,11 +101,12 @@
  * The quiz at the end of a module. The questions come from the server without their answers, and the
  * server marks the attempt; this component only shows them and sends back what was chosen.
  */
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { DateTime } from 'luxon';
 import { RouterLink } from 'vue-router';
 import { notifyTop } from '@/composables/notifyTop';
 import { callApi } from '@/lib/api';
+import { supabase } from '@/lib/supabase';
 import type { CompetencyStatus } from '@/types';
 
 interface QuizQuestion {
@@ -128,6 +146,30 @@ const passMark = ref(100);
 const questions = ref<QuizQuestion[]>([]);
 const answers = ref<Record<string, string[]>>({});
 const result = ref<Result | null>(null);
+
+interface BankQuestion {
+    id: string;
+    prompt: string;
+    explanation: string;
+    active: boolean;
+    options: { id: string; label: string; is_correct: boolean }[];
+}
+const bank = ref<BankQuestion[]>([]);
+
+/** A draft's preview shows the question bank to the author (who may read it); learners never reach this. */
+onMounted(async () => {
+    if (!props.preview) return;
+    const { data: questions, error } = await supabase.from('questions').select('id, prompt, explanation, active').eq('module_id', props.moduleId).order('position').order('created_at');
+    if (error) {
+        notifyTop(error.message, 'error');
+        return;
+    }
+    const ids = (questions ?? []).map((q) => q.id);
+    const { data: options } = ids.length
+        ? await supabase.from('question_options').select('id, question_id, label, is_correct, position').in('question_id', ids).order('position')
+        : { data: [] };
+    bank.value = (questions ?? []).map((q) => ({ ...q, options: (options ?? []).filter((o) => o.question_id === q.id) }));
+});
 
 const expires = computed(() => (props.expiresAt ? DateTime.fromISO(props.expiresAt).toFormat('dd/MM/yyyy') : ''));
 const who = computed(() => (props.signoffBy === 'trainer' ? 'A trainer' : props.signoffBy === 'either' ? 'Your manager or a trainer' : 'Your manager'));
