@@ -1,7 +1,7 @@
 -- pgTAP policy tests. Not run by any script: they need a local database, and the
 -- project only uses the hosted Supabase project.
 begin;
-select plan(44);
+select plan(51);
 
 -- RLS is on everywhere.
 select ok(relrowsecurity, format('RLS enabled on %s', relname))
@@ -78,9 +78,33 @@ select is((select count(*)::int from public.modules where id::text like '1000000
 select is((select count(*)::int from public.questions), 1, 'author reads the question bank');
 select lives_ok($$ insert into public.modules (title) values ('By an author') $$, 'author creates a module');
 
+insert into public.modules (id, title, status) values
+    ('10000000-0000-0000-0000-0000000000a3', 'Retired', 'retired'),
+    ('10000000-0000-0000-0000-0000000000a4', 'Draft with history', 'draft'),
+    ('10000000-0000-0000-0000-0000000000a5', 'Draft with media', 'draft'),
+    ('10000000-0000-0000-0000-0000000000a6', 'Delete this draft', 'draft');
+insert into public.module_versions (module_id, version) values ('10000000-0000-0000-0000-0000000000a4', 1);
+insert into public.lessons (id, module_id, kind, title, mux_asset_id) values
+    ('20000000-0000-0000-0000-0000000000a5', '10000000-0000-0000-0000-0000000000a5', 'video', 'Video', 'asset');
+delete from public.modules where id = '10000000-0000-0000-0000-0000000000a1';
+select is((select count(*)::int from public.modules where id = '10000000-0000-0000-0000-0000000000a1'), 1, 'author cannot delete a published module');
+delete from public.modules where id = '10000000-0000-0000-0000-0000000000a3';
+select is((select count(*)::int from public.modules where id = '10000000-0000-0000-0000-0000000000a3'), 1, 'author cannot delete a retired module');
+delete from public.modules where id = '10000000-0000-0000-0000-0000000000a4';
+select is((select count(*)::int from public.modules where id = '10000000-0000-0000-0000-0000000000a4'), 1, 'author cannot delete a draft with publication history');
+delete from public.modules where id = '10000000-0000-0000-0000-0000000000a5';
+select is((select count(*)::int from public.modules where id = '10000000-0000-0000-0000-0000000000a5'), 1, 'drafts with external media must use the deletion function');
+delete from public.modules where id = '10000000-0000-0000-0000-0000000000a6';
+select is((select count(*)::int from public.modules where id = '10000000-0000-0000-0000-0000000000a6'), 0, 'author can delete a draft without external media');
+
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}';
+delete from public.modules where id = '10000000-0000-0000-0000-0000000000a2';
+select is((select count(*)::int from public.modules where id = '10000000-0000-0000-0000-0000000000a2'), 0, 'learner cannot see or delete a draft');
+
 -- The admin sees everyone; a deactivated account sees nothing.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((select count(*)::int from public.profiles), 5, 'admin sees everyone');
+select is((select count(*)::int from public.modules where id = '10000000-0000-0000-0000-0000000000a2'), 1, 'draft remains after a learner attempts to delete it');
 update public.profiles set active = false where id = '00000000-0000-0000-0000-000000000004';
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000004","role":"authenticated"}';
 select is((select count(*)::int from public.modules), 0, 'a deactivated account sees no modules');

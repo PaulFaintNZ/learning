@@ -3,14 +3,33 @@
         <div class="container-fluid p-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <SidebarPageHeader heading="Modules" description="Each module is one job skill: its lessons, and later its quiz and sign-off." />
-                <button class="btn btn-primary btn-sm text-nowrap" @click="newOpen = true">
-                    <i class="bi bi-plus-lg me-1"></i>New module
-                </button>
+                <div class="d-flex gap-2">
+                    <div v-if="selectedKeys.length" class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle btn-sm" type="button" data-bs-toggle="dropdown"
+                            aria-expanded="false" :disabled="deleting">
+                            Action
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <button class="dropdown-item" type="button" :disabled="!selectedDrafts.length || deleting" @click="onDelete">
+                                    <i class="bi bi-trash me-2 text-danger"></i>Delete
+                                </button>
+                            </li>
+                            <li v-if="selectedProtected.length">
+                                <span class="dropdown-item-text small text-secondary">Only drafts can be deleted. Published and retired modules are kept.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button class="btn btn-primary btn-sm text-nowrap" @click="newOpen = true">
+                        <i class="bi bi-plus-lg me-1"></i>New module
+                    </button>
+                </div>
             </div>
 
-            <DxDataGrid :data-source="rows" key-expr="id" :show-borders="true" :row-alternation-enabled="true"
+            <DxDataGrid :data-source="rows" key-expr="id" v-model:selected-row-keys="selectedKeys" :show-borders="true" :row-alternation-enabled="true"
                 :column-auto-width="true" :hover-state-enabled="true" :state-storing="gridState"
                 no-data-text="No modules yet. Use New module to write the first one.">
+                <DxSelection mode="multiple" show-check-boxes-mode="always" select-all-mode="allPages" />
                 <DxSearchPanel :visible="true" :width="260" />
                 <DxHeaderFilter :visible="true" />
                 <DxColumnChooser :enabled="true" mode="select" />
@@ -54,16 +73,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
-import { DxColumn, DxColumnChooser, DxDataGrid, DxHeaderFilter, DxPager, DxPaging, DxSearchPanel } from 'devextreme-vue/data-grid';
+import { DxColumn, DxColumnChooser, DxDataGrid, DxHeaderFilter, DxPager, DxPaging, DxSearchPanel, DxSelection } from 'devextreme-vue/data-grid';
 import { DxPopup } from 'devextreme-vue/popup';
 import { DxTextBox } from 'devextreme-vue/text-box';
 import AppShell from '@/components/common/AppShell.vue';
 import DialogTitle from '@/components/common/DialogTitle.vue';
 import SidebarPageHeader from '@/components/common/SidebarPageHeader.vue';
+import { confirmDialog } from '@/composables/dialogs';
 import { useDxGridState } from '@/composables/gridState';
 import { notifyTop } from '@/composables/notifyTop';
+import { ApiError, callApi } from '@/lib/api';
 import { STATUS_BADGE } from '@/lib/roles';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/auth';
@@ -73,11 +94,16 @@ type Row = Module & { lessons: number; owner: string };
 
 const auth = useAuthStore();
 const router = useRouter();
-const gridState = useDxGridState('Modules:1');
+const gridState = useDxGridState('Modules:2');
 
 const loading = ref(false);
+const deleting = ref(false);
 const error = ref<ErrorDetail | null>(null);
 const rows = ref<Row[]>([]);
+const selectedKeys = ref<string[]>([]);
+const isDraft = (row: Row) => row.status === 'draft' && row.version === 0 && !row.published_at;
+const selectedDrafts = computed(() => rows.value.filter((row) => selectedKeys.value.includes(row.id) && isDraft(row)));
+const selectedProtected = computed(() => rows.value.filter((row) => selectedKeys.value.includes(row.id) && !isDraft(row)));
 
 const onGetData = async () => {
     loading.value = true;
@@ -99,6 +125,28 @@ const onGetData = async () => {
         lessons: (lessons.data ?? []).filter((l) => l.module_id === m.id).length,
         owner: (m.owner_id && names.get(m.owner_id)) || '',
     }));
+    selectedKeys.value = selectedKeys.value.filter((id) => rows.value.some((row) => row.id === id));
+};
+
+const onDelete = async () => {
+    const chosen = selectedDrafts.value;
+    if (!chosen.length || deleting.value) return;
+    const what = chosen.length === 1 ? `"${chosen[0].title}"` : `${chosen.length} draft modules`;
+    const protectedText = selectedProtected.value.length ? '\nPublished and retired modules you selected will be kept.' : '';
+    if (!(await confirmDialog(`Delete ${what}?\nTheir lessons, quiz questions, videos and pictures are deleted too. This cannot be undone.${protectedText}`, 'Delete modules'))) return;
+    deleting.value = true;
+    try {
+        const result = await callApi<{ deletedIds: string[] }>('module-delete', { moduleIds: chosen.map((row) => row.id) });
+        const count = result.deletedIds.length;
+        notifyTop(count ? `${count === 1 ? 'Module' : `${count} modules`} deleted` : 'The selected modules no longer exist.', count ? 'success' : 'info');
+        selectedKeys.value = selectedKeys.value.filter((id) => !chosen.some((row) => row.id === id));
+    } catch (e) {
+        const message = e instanceof ApiError && e.detail ? `${e.message} ${e.detail}` : (e as Error).message;
+        notifyTop(message, 'error', 6000);
+    } finally {
+        await onGetData();
+        deleting.value = false;
+    }
 };
 
 // --- New module -------------------------------------------------------------

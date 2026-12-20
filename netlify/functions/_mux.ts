@@ -16,7 +16,7 @@ export const muxConfigured = (): boolean => !!(process.env.MUX_TOKEN_ID && proce
 export const muxSigningConfigured = (): boolean => !!(process.env.MUX_SIGNING_KEY_ID && process.env.MUX_SIGNING_PRIVATE_KEY)
 
 /** One call to the Mux API. Returns the `data` of the reply (null for a reply with no body). */
-export async function mux<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+export async function mux<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   if (!muxConfigured()) throw new Error('Video is not configured: set MUX_TOKEN_ID and MUX_TOKEN_SECRET.')
   const auth = Buffer.from(`${process.env.MUX_TOKEN_ID}:${process.env.MUX_TOKEN_SECRET}`).toString('base64')
   const res = await fetch(`${API}${path}`, {
@@ -68,6 +68,31 @@ export async function deleteAsset(assetId: string): Promise<void> {
     await mux('DELETE', `/video/v1/assets/${assetId}`)
   } catch (e) {
     if (!/failed: 404/.test((e as Error).message)) throw e
+  }
+}
+
+/** Cancels a still-waiting upload, or deletes its asset if it finished before cancellation. */
+export async function deleteUploadAsset(uploadId: string): Promise<void> {
+  const path = `/video/v1/uploads/${uploadId}`
+  const getUpload = () => mux<MuxUpload>('GET', path)
+  const gone = (e: unknown) => /failed: 404/.test((e as Error).message)
+  let upload: MuxUpload
+  try {
+    upload = await getUpload()
+  } catch (e) {
+    if (gone(e)) return
+    throw e
+  }
+  if (upload.asset_id) return deleteAsset(upload.asset_id)
+  if (upload.status !== 'waiting') return
+  try {
+    await mux('PUT', `${path}/cancel`)
+  } catch (e) {
+    if (gone(e)) return
+    const current = await getUpload()
+    if (current.asset_id) return deleteAsset(current.asset_id)
+    if (current.status !== 'waiting') return
+    throw e
   }
 }
 

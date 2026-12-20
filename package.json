@@ -11,6 +11,7 @@
         "build-only": "vite build",
         "preview": "vite preview",
         "type-check": "vue-tsc --build",
+        "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --experimental-test-module-mocks --test tests/*.test.mjs",
         "db:types": "supabase gen types typescript --remote > src/types/database.ts",
         "db:push": "supabase db push --remote"
     },
