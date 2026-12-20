@@ -61,6 +61,7 @@ mock.module(new URL('../netlify/functions/_auth.ts', import.meta.url), { namedEx
     }),
 } });
 mock.module(new URL('../netlify/functions/_mux.ts', import.meta.url), { namedExports: {
+    muxConfigured: () => state.muxConfigured ?? true,
     deleteAsset: async (asset) => {
         state.mux.push(asset);
         if (state.muxError) throw new Error(state.muxError);
@@ -121,6 +122,20 @@ test('surfaces media errors and leaves the draft available for retry', async () 
     state.storageError = null;
     assert.equal((await request([id(1)])).statusCode, 200);
     assert.deepEqual(state.modules, []);
+});
+
+test('explains missing Mux configuration without deleting the draft or its video', async () => {
+    reset([module(1)], [lesson(11, id(1), { mux_asset_id: 'asset' })], [picture(21, id(11))]);
+    state.muxConfigured = false;
+    const response = await request([id(1)]);
+    assert.equal(response.statusCode, 502);
+    assert.match(JSON.parse(response.body).detail, /Mux is not configured.*administrator/);
+    assert.deepEqual(state.modules, [module(1)]);
+    assert.deepEqual(state.mux, []);
+    assert.deepEqual(state.storage, []);
+    reset([module(1)], [lesson(11, id(1))]);
+    state.muxConfigured = false;
+    assert.equal((await request([id(1)])).statusCode, 200);
 });
 
 test('a concurrently changed module is not deleted, and missing modules are safe to retry', async () => {

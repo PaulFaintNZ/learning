@@ -34,7 +34,7 @@ Run `npm test` for the draft module deletion and media-cleanup tests.
 2. Copy `.env.example` to `.env` and fill it in (see section 4 for where each value comes from).
 3. Database: create a Supabase project in the Sydney region, then `npx supabase login`, `npx supabase link`, `npm run db:push`, `npm run db:types`. Only the hosted project is used; there is no local database. The Supabase CLI 3.x only targets the linked project when given `--remote`, which those two scripts pass.
 4. In the Supabase project: Authentication → Sign In / Providers → switch off "Allow new users to sign up".
-5. `npm run dev:netlify` and open the address it prints (port 8998).
+5. Run `npx netlify link --name vdl-learning` once to link the local project to the existing Netlify site, then `npm run dev:netlify` and open the address it prints (port 8998). The linked site supplies server settings such as Mux to the local functions; restart the dev server after linking. If you run `npm run dev` instead, the server functions are not available.
 6. Create the first user in Supabase (Authentication → Users → Add user, auto-confirm). **The first user becomes the administrator.** Everyone after that is invited from the People screen.
 7. In Settings, add the three branches and check the configuration list is all green.
 

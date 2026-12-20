@@ -1,11 +1,14 @@
 import { serviceClient } from './_auth'
-import { deleteAsset, deleteUploadAsset } from './_mux'
+import { deleteAsset, deleteUploadAsset, muxConfigured } from './_mux'
 
 type LessonMedia = { id: string; mux_asset_id: string | null; mux_upload_id: string | null }
 
 /** Removes external lesson media before its database rows cascade away. Retries are safe. */
 export async function deleteLessonContent(lesson: LessonMedia): Promise<void> {
   const supabase = serviceClient()
+  if ((lesson.mux_asset_id || lesson.mux_upload_id) && !muxConfigured()) {
+    throw new Error('The video could not be removed because Mux is not configured. Ask an administrator to check the Mux settings and try again.')
+  }
   if (lesson.mux_asset_id) await deleteAsset(lesson.mux_asset_id)
   else if (lesson.mux_upload_id) await deleteUploadAsset(lesson.mux_upload_id)
 
